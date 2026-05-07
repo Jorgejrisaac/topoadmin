@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CStopo Admin | Quality Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --primary: #f97316;
+            --primary-hover: #ea580c;
+            --slate-50: #f8fafc;
+            --slate-100: #f1f5f9;
+            --slate-200: #e2e8f0;
+            --slate-700: #334155;
+            --slate-900: #0f172a;
+            --white: #ffffff;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--slate-50); color: var(--slate-900); overflow-x: hidden; }
+
+        #auth-gate {
+            position: fixed; inset: 0; background: var(--slate-900);
+            display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .auth-card {
+            background: var(--white); padding: 2.5rem; border-radius: 1.5rem;
+            width: 100%; max-width: 400px; box-shadow: var(--shadow-md); text-align: center;
+        }
+        .auth-card input {
+            width: 100%; padding: 0.75rem 1rem; margin-top: 1rem;
+            border: 1px solid var(--slate-200); border-radius: 0.5rem; outline: none; font-size: 0.95rem;
+        }
+        .auth-card input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2); }
+        .btn-auth {
+            width: 100%; margin-top: 1.5rem; padding: 0.75rem;
+            background: var(--primary); color: white; border: none;
+            border-radius: 0.5rem; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.95rem;
+        }
+        .btn-auth:hover { background: var(--primary-hover); }
+        .btn-auth:disabled { opacity: 0.6; cursor: not-allowed; }
+        #auth-error { color: #ef4444; margin-top: 1rem; font-size: 0.85rem; display: none; }
+
+        #dashboard { display: none; }
+        header {
+            background: var(--white); border-bottom: 1px solid var(--slate-200);
+            padding: 1rem 2rem; display: flex; justify-content: space-between;
+            align-items: center; top: 0; z-index: 50; position: sticky;
+        }
+        .user-info { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; }
+
+        .main-container { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card {
+            background: var(--white); padding: 1.5rem; border-radius: var(--radius);
+            border: 1px solid var(--slate-200); box-shadow: var(--shadow-sm);
+        }
+        .stat-label { font-size: 0.75rem; font-weight: 600; color: var(--slate-700); text-transform: uppercase; letter-spacing: 0.025em; }
+        .stat-value { font-size: 1.875rem; font-weight: 700; margin-top: 0.5rem; display: flex; align-items: baseline; gap: 0.5rem; }
+        .stat-value span { font-size: 1rem; color: var(--primary); }
+
+        .toolbar {
+            background: var(--white); padding: 1rem; border-radius: var(--radius);
+            border: 1px solid var(--slate-200); margin-bottom: 1.5rem;
+            display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;
+        }
+        .search-input { flex: 1; min-width: 200px; padding: 0.5rem 1rem; border: 1px solid var(--slate-200); border-radius: 6px; font-size: 0.9rem; }
+        select { padding: 0.5rem; border: 1px solid var(--slate-200); border-radius: 6px; background: white; font-size: 0.9rem; }
+
+        .table-container {
+            background: var(--white); border-radius: var(--radius);
+            border: 1px solid var(--slate-200); overflow: hidden; box-shadow: var(--shadow-sm);
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            background: var(--slate-50); padding: 0.75rem 1.5rem;
+            text-align: left; font-size: 0.7rem; font-weight: 700;
+            color: var(--slate-700); text-transform: uppercase; border-bottom: 1px solid var(--slate-200);
+        }
+        td { padding: 1rem 1.5rem; font-size: 0.875rem; border-bottom: 1px solid var(--slate-100); }
+
+        .row-survey { cursor: pointer; transition: all 0.2s ease; }
+        .row-survey:hover { background-color: var(--slate-50); }
+        .row-active { background-color: #fff7ed !important; }
+
+        .detail-row { display: none; background-color: #fafafa; }
+        .detail-content { padding: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+        .q-item { background: white; padding: 1rem; border-radius: 8px; border: 1px solid var(--slate-200); }
+        .q-title { display: block; font-size: 0.65rem; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 0.5rem; }
+        .q-ans { font-size: 0.9rem; font-weight: 500; color: var(--slate-900); }
+
+        .stars { color: #fbbf24; font-size: 0.9rem; letter-spacing: 2px; }
+        .btn-icon {
+            background: #fee2e2; color: #ef4444; border: none;
+            padding: 0.5rem; border-radius: 6px; cursor: pointer; transition: 0.2s;
+        }
+        .btn-icon:hover { background: #ef4444; color: white; }
+
+        .loader-state { padding: 3rem; text-align: center; color: var(--slate-700); }
+        .empty-state { padding: 3rem; text-align: center; color: var(--slate-700); }
+
+        .pagination-container {
+            display: flex; justify-content: center; align-items: center;
+            gap: 1rem; margin-top: 1.5rem; padding: 1rem;
+            background: var(--white); border-radius: var(--radius); border: 1px solid var(--slate-200);
+        }
+        .btn-page {
+            padding: 0.5rem 1rem; background: var(--slate-100);
+            border: 1px solid var(--slate-200); border-radius: 6px;
+            cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: 0.2s;
+        }
+        .btn-page:hover:not(:disabled) { background: var(--slate-200); }
+        .btn-page:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-info { font-size: 0.85rem; color: var(--slate-700); font-weight: 500; }
+
+        @media (max-width: 768px) {
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .stats-grid { grid-template-columns: 1fr; }
+            th, td { padding: 0.75rem 0.5rem; }
+            .table-container { overflow-x: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-gate">
+        <div class="auth-card">
+            <h2 style="margin-bottom: 0.5rem;">CStopo Admin</h2>
+            <p style="font-size: 0.85rem; color: var(--slate-700);">Gestión de Calidad Corporativa</p>
+            <input type="email" id="login-email" placeholder="Correo electrónico" autocomplete="email" aria-label="Correo electrónico">
+            <input type="password" id="login-pass" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña">
+            <button id="btn-login" class="btn-auth">Acceder al Sistema</button>
+            <p id="auth-error"></p>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <header>
+            <div style="font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em;">CSTOPO<span style="color: var(--primary);">CONSTRUCCIONES</span></div>
+            <div class="user-info">
+                <span id="user-display" style="font-weight: 500;"></span>
+                <button id="btn-logout" style="background: none; border: 1px solid var(--slate-200); padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.75rem;">Cerrar Sesión</button>
+            </div>
+        </header>
+
+        <main class="main-container">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total de Encuestas</div>
+                    <div class="stat-value" id="metric-total">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Promedio Satisfacción</div>
+                    <div class="stat-value"><span id="metric-avg">0.0</span> <div class="stars" style="font-size: 1.2rem;">★</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Estado de Red</div>
+                    <div class="stat-value" style="font-size: 1.2rem; color: #22c55e;">● <span style="color: var(--slate-900); font-size: 1.2rem;">Sincronizado</span></div>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <input type="text" id="search-box" class="search-input" placeholder="Buscar por nombre, correo o empresa..." aria-label="Buscar encuestas">
+                <select id="filter-rating" aria-label="Filtrar por calificación">
+                    <option value="all">Todas las calificaciones</option>
+                    <option value="5">Solo 5 estrellas</option>
+                    <option value="4">4 estrellas o más</option>
+                    <option value="3">Críticas (3 o menos)</option>
+                </select>
+                <select id="sort-date" aria-label="Ordenar por fecha">
+                    <option value="desc">Más recientes primero</option>
+                    <option value="asc">Más antiguos primero</option>
+                </select>
+            </div>
+
+            <div class="table-container">
+                <table id="main-table" aria-label="Listado de encuestas">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Cliente / Empresa</th>
+                            <th>Contacto</th>
+                            <th>Rating</th>
+                            <th style="text-align: right;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-body"></tbody>
+                </table>
+                <div id="loader" class="loader-state">Cargando registros de Firestore...</div>
+                <div id="empty-view" class="empty-state" style="display: none;">No se encontraron encuestas con los filtros actuales.</div>
+                <div id="error-state" class="empty-state" style="display: none; color: #ef4444;">Error al cargar los datos. Intente recargar.</div>
+            </div>
+
+            <div id="pagination" class="pagination-container" style="display: none;">
+                <button id="btn-prev-page" class="btn-page" aria-label="Página anterior">Anterior</button>
+                <span id="page-info" class="page-info"></span>
+                <button id="btn-next-page" class="btn-page" aria-label="Página siguiente">Siguiente</button>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
